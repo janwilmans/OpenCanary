@@ -754,6 +754,10 @@ class TestCppIssues(unittest.TestCase):
         self.assert_rule("using-namespace-in-header", ["using namespace std;", "    using namespace std;"],
                          ["using std::string;", "// using namespace std;"], header=True)
 
+    def test_register_keyword(self):
+        self.assert_rule("register-keyword", ["register int i;", "for (register int i = 0; i < n; ++i)", "void f(register int x);"],
+                         ["int registerCount;", "void register_type();", "// register int i;", 'log("register");'])
+
     def test_manual_delete(self):
         self.assert_rule("manual-delete", ["delete p;", "  delete m_widget;", "delete[] buffer;", "delete [] buffer;",
                                            "delete this->m_p;", "delete a.b;", "delete (p);", "delete ::global;"],

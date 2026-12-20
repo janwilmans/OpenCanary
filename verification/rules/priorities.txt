@@ -171,6 +171,7 @@
 40  =uninitialized-variable  # int x; in a source file
 60  =short-macro-name  # macro with a name of 3 characters or less
 60  =deprecated-uncaught-exception  # std::uncaught_exception()
+60  =register-keyword  # register int i;
 70  =undef-macro  # #undef
 70  =reset-with-new  # .reset(new ...)
 75  =triple-pointer  # T ***

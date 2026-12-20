@@ -314,6 +314,7 @@ The descriptions below are shortened; the reported text starts with `Anti-patter
 | `uninitialized-variable` | starts with `int`, `bool`, `double` or `float` and a name without a value (sources only) | ub | see [rules.md](rules.md#uninitialized-variable) |
 | `short-macro-name` | matches `#define` of a name of 1 to 3 characters that the file does not `#undef` after it | redflag | see [rules.md](rules.md#short-macro-name) |
 | `deprecated-uncaught-exception` | matches `uncaught_exception(` | modernize | see [rules.md](rules.md#deprecated-uncaught-exception) |
+| `register-keyword` | contains the word `register` | modernize | see [rules.md](rules.md#register-keyword) |
 | `undef-macro` | `#undef` of a macro that the file did not `#define` before it | redflag | see [rules.md](rules.md#undef-macro) |
 | `reset-with-new` | matches `.reset(new` | modernize | see [rules.md](rules.md#reset-with-new) |
 | `triple-pointer` | matches a name followed by `***` | readability | see [rules.md](rules.md#triple-pointer) |

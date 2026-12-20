@@ -50,6 +50,7 @@ with `.opencanaryignore`, or drop a rule with `rules/interest.txt`. The default 
 | [uninitialized-variable](#uninitialized-variable) | ub | `int x;` in a source file |
 | [short-macro-name](#short-macro-name) | redflag | macro with a name of 3 characters or less |
 | [deprecated-uncaught-exception](#deprecated-uncaught-exception) | modernize | `std::uncaught_exception()` |
+| [register-keyword](#register-keyword) | modernize | `register int i;` |
 | [undef-macro](#undef-macro) | redflag | `#undef` |
 | [reset-with-new](#reset-with-new) | modernize | `.reset(new ...)` |
 | [triple-pointer](#triple-pointer) | readability | `T ***` |
@@ -351,6 +352,13 @@ a project prefix.
 It is deprecated in C++17 and removed in C++20: it cannot tell a destructor that runs during stack unwinding apart
 from a destructor of an object created during that unwinding. **Solve:** use `std::uncaught_exceptions()`, which
 returns a count; compare it with the count stored in the constructor.
+
+### register-keyword
+
+**`register`.** Reported for the keyword `register`, such as `register int i;`.
+
+Compilers have ignored it as an optimization hint for a long time; it is deprecated in C++11 and removed in C++17, so
+code with it does not compile with a newer standard. **Solve:** remove the keyword, `register int i;` becomes `int i;`.
 
 ### undef-macro
 
