@@ -61,6 +61,7 @@ with `.opencanaryignore`, or drop a rule with `rules/interest.txt`. The default 
 | [endless-for](#endless-for) | readability | `for (;;)` |
 | [redundant-semicolon](#redundant-semicolon) | readability | `;;` |
 | [nan-compare](#nan-compare) | bug | `x == std::nanf("")` |
+| [address-of-first-element](#address-of-first-element) | ub | `&v[0]` |
 | [todo](#todo) | readability | `TODO` |
 | [unnamed-lock](#unnamed-lock) | bug | a lock that is not a variable |
 | [suppressed-warning](#suppressed-warning) | redflag | `#pragma` that disables a compiler warning |
@@ -437,6 +438,15 @@ The empty statement does nothing, but it can hide an editing mistake. **Solve:**
 
 NaN is not equal to anything, not even to itself: `x == NAN` is always false and `x != NAN` is always true, also when
 `x` is NaN. **Solve:** use `std::isnan(x)` from `<cmath>`.
+
+### address-of-first-element
+
+**The address of the first element.** Reported for `&v[0]`, such as `write(&v[0], v.size())`.
+
+`v[0]` does not exist when the container is empty, so `&v[0]` is undefined behavior then, even when the size that is
+passed along is 0; a standard library with checks enabled ends the program. **Solve:** use `v.data()`, which is valid
+for an empty container. The rule is a text search, it cannot see whether `v` is a C array: there `&v[0]` is fine, and
+`v` or `std::data(v)` (C++17) says the same.
 
 ### todo
 

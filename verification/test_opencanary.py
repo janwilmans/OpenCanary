@@ -876,6 +876,12 @@ class TestCppIssues(unittest.TestCase):
                          ["x = NAN;", 'float x = std::nanf("");', "std::isnan(x)", "x == NANOS", "x == nanoseconds(3)",
                           "auto x = std::numeric_limits<float>::quiet_NaN();", "out << NAN;", "// x == NAN"])
 
+    def test_address_of_first_element(self):
+        self.assert_rule("address-of-first-element", ["f(&v[0], v.size());", "auto p = &v[0];", "return &m_data[0];",
+                                                      "f(n, &this->v[0]);", "&a.b[0], n);"],
+                         ["x = a & v[0];", "&v[0][1];", "f(&v[0].x);", "f(&v[1]);", "auto& x = v[0];", "if (a && v[0])",
+                          "f(&v[i]);", "const auto &x = v[0];", "f(v.data());"])
+
     def test_extern_volatile_is_reported_once(self):
         self.assertEqual(self.line_rules("extern volatile int g;"), ["extern-volatile"])
         self.assertEqual(self.line_rules("extern int g;"), ["extern"])

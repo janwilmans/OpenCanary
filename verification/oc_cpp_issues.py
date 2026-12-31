@@ -312,6 +312,9 @@ LINE_RULES = [
      (r"[=!<>]=\s*[-+]?\s*((std::)?nan[fl]?\s*\(|NAN\b|(std::)?numeric_limits\s*<[^<>]*>\s*::\s*(quiet|signaling)_NaN\b)"
       r"|(\bnan[fl]?\s*\([^()]*\)|\bNAN|_NaN\s*\(\s*\))\s*[=!<>]="),
      "a comparison with NaN does not depend on the value, use std::isnan"),
+    # the & follows something that cannot be an operand, so it is not a binary and; not &v[0].x or &v[0][1]
+    ("address-of-first-element", "ub", r"(^|[(,=?:{]|\breturn\b)\s*&\s*(\w+(\.|->|::))*\w+\s*\[\s*0\s*\](?!\s*(\[|\.|->|\())",
+     "prevent UB: &v[0] is undefined behavior when v is empty, use v.data()"),
     ("endless-for", "readability", r"\bfor\s*\(\s*;\s*;\s*\)", "use while (true) for an endless loop, it is clearer"),
     ("foreach-macro", "modernize", r"\b(foreach|Q_FOREACH|BOOST_FOREACH)\s*\(", "use a range-based for loop instead of a foreach macro"),
     ("dangling-range-for", "bug", r"\bfor\s*\(.*:\s*[\w:.>-]*\w\([^()]*\)\s*(\.|->)\s*\w+\([^()]*\)\s*\)", "a range-based for over a member of a temporary can dangle (before C++23)"),

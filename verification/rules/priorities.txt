@@ -182,6 +182,7 @@
 90  =endless-for  # for (;;)
 90  =redundant-semicolon  # ;;
 10  =nan-compare  # x == std::nanf("")
+10  =address-of-first-element  # &v[0]
 95  =todo  # TODO
 10  =unnamed-lock  # std::lock_guard<std::mutex>{m};
 50  =suppressed-warning  # #pragma warning(disable: ...)
