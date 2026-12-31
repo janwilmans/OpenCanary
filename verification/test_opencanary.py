@@ -723,6 +723,34 @@ class TestCppIssues(unittest.TestCase):
             descriptions = [row[7] for row in rows if row[5] == "hardcoded-cxx-standard"]
             self.assertIn("target_compile_features(&lt;target&gt; PUBLIC cxx_std_14)", " ".join(descriptions))
 
+    def test_source_not_in_cmake(self):
+        import tempfile
+        import oc_cpp_issues
+        cmake = {"CMakeLists.txt": "add_executable(app main.cpp src/Listed.cc)\n# old.cpp\nadd_subdirectory(glob)\n",
+                 "glob/CMakeLists.txt": "file(\n  GLOB SOURCES *.cpp)\n",
+                 "aux/CMakeLists.txt": "aux_source_directory(. SOURCES)\n",
+                 "names/CMakeLists.txt": "foreach(name a b)\n  add_executable(${name} test_${name}.cpp)\nendforeach()\n",
+                 "path/files.cmake": "set(SOURCES ${CMAKE_CURRENT_LIST_DIR}/in_path.cpp)\n"}
+        sources = ["main.cpp", "src/Listed.cc", "old.cpp", "domain.cpp", "glob/a.cpp", "glob/sub/b.cpp", "globular/c.cpp",
+                   "aux/d.cpp", "names/test_a.cpp", "path/in_path.cpp", "path/dead.cc"]
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in cmake.items():
+                os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True)
+                with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+
+            def not_in_cmake(root):
+                found = []
+                oc_cpp_issues.check_sources_in_cmake([os.path.join(d, *name.split("/")) for name in sources],
+                                                     [os.path.join(d, *name.split("/")) for name in cmake], root,
+                                                     lambda *issue: found.append(issue))
+                self.assertEqual({issue[1:3] for issue in found} - {("1", "source-not-in-cmake")}, set())
+                return [os.path.relpath(issue[0], d).replace("\\", "/") for issue in found]
+
+            # old.cpp is only in a comment, main.cpp does not mention domain.cpp, globular is not below glob
+            self.assertEqual(not_in_cmake(d), ["old.cpp", "domain.cpp", "globular/c.cpp", "path/dead.cc"])
+            self.assertEqual(not_in_cmake(os.path.join(d, "path")), [])  # no top level CMakeLists.txt
+
     def test_file_name_case_clash(self):
         import oc_cpp_issues
         found = []

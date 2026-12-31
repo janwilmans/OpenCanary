@@ -14,6 +14,7 @@
       CMakeLists.txt of <path> and the files that it includes by path
     - file rule: file-name-case-clash, headers and sources whose directory and name only differ in case
       (util/header.h and Util/Header.h, also in different libraries)
+    - source-not-in-cmake, sources that no CMakeLists.txt or *.cmake file mentions, when <path> has a CMakeLists.txt
 
     Files and directories listed in a .opencanaryignore file (.gitignore syntax) are skipped. Every issue is written
     to stdout as an OpenCanary issue line with source 'opencanary' and priority 99 (apply_team_priorities.py assigns
@@ -608,6 +609,28 @@ def check_file_name_case(filenames, rootpath, report):
                    f"ignores case (Windows, macOS) cannot tell them apart")
 
 
+# the sources are not listed by name: file(GLOB ...), aux_source_directory(...) or a name with a variable, ${name}.cpp
+CMAKE_UNLISTED_SOURCES = re.compile(r"\bfile\s*\(\s*GLOB|\baux_source_directory\s*\(|\$\{[^}]*\}[\w.+-]*\.(?:cpp|cc)\b", re.IGNORECASE)
+CMAKE_FILE_NAME = re.compile(r"[\w.+-]+")
+
+
+def check_sources_in_cmake(sources, cmake_files, rootpath, report):
+    """sources whose name is not in any CMake file, dead code candidates; only for a project with a top level
+    CMakeLists.txt, and not below the directory of a CMake file that does not list its sources by name"""
+    if not os.path.isfile(os.path.join(rootpath, "CMakeLists.txt")):
+        return
+    names = set()
+    unlisted = []
+    for cmake_file in cmake_files:
+        text = "\n".join(cmake_code(line) for line in read_lines(cmake_file))
+        names.update(name.lower() for name in CMAKE_FILE_NAME.findall(text))
+        if CMAKE_UNLISTED_SOURCES.search(text):
+            unlisted.append(os.path.join(os.path.dirname(cmake_file), ""))  # with a separator at the end
+    for source in sources:
+        if os.path.basename(source).lower() not in names and not source.startswith(tuple(unlisted)):
+            report(source, "1", "source-not-in-cmake", "redflag", "no CMake file mentions this source, is it dead code?")
+
+
 def read_ignore_file(ignorefile, basepath):
     if not os.path.exists(ignorefile):
         return
@@ -645,6 +668,7 @@ def main():
 
     headers, cpps = util.get_cpp_files_from_directory(rootpath)
     check_file_name_case(headers + cpps, rootpath, report_issue)
+    check_sources_in_cmake(cpps, cmake_files, rootpath, report_issue)
     for filename in headers:
         try:
             check_cpp_file(filename, check_header_line)

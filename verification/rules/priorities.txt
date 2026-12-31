@@ -185,6 +185,7 @@
 10  =address-of-first-element  # &v[0]
 80  =explicit-operator-call  # p->operator->()
 60  =implicit-conversion-in-condition  # if (v.size() - 10 > 0)
+60  =source-not-in-cmake  # a source that no CMake file mentions, dead code?
 95  =todo  # TODO
 10  =unnamed-lock  # std::lock_guard<std::mutex>{m};
 50  =suppressed-warning  # #pragma warning(disable: ...)

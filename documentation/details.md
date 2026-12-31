@@ -355,6 +355,7 @@ The directories and names of all headers and sources below `<path>` are compared
 | Rule | Reported when | Category |
 |------|---------------|----------|
 | `file-name-case-clash` | headers or sources whose last directory and name are equal when case is ignored, but spelled in more than one way (`liba/include/util/header.h` and `libb/include/Util/Header.h`), on line 1 of every file of the group; the description names the files spelled differently; see [rules.md](rules.md#file-name-case-clash) | redflag |
+| `source-not-in-cmake` | a source (`.cpp`, `.cc`) whose name (ignoring case) is not in any CMake file, `#` comments left out, on line 1; only when `<path>/CMakeLists.txt` exists, and not in or below the directory of a CMake file with `file(GLOB`, `aux_source_directory(` or a source name with a variable (`${name}.cpp`); see [rules.md](rules.md#source-not-in-cmake) | redflag |
 
 Fields: **priority** `99` (to be set by `apply_team_priorities.py`, the default `rules/priorities.txt` lists all these
 rules), **team** and **component** empty, **fileref** `<absolute path>:<line>` (`:0` for project checks),

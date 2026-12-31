@@ -64,6 +64,7 @@ with `.opencanaryignore`, or drop a rule with `rules/interest.txt`. The default 
 | [address-of-first-element](#address-of-first-element) | ub | `&v[0]` |
 | [explicit-operator-call](#explicit-operator-call) | readability | `p->operator->()` |
 | [implicit-conversion-in-condition](#implicit-conversion-in-condition) | bug | `if (v.size() - 10 > 0)` |
+| [source-not-in-cmake](#source-not-in-cmake) | redflag | a `.cpp` file that no CMake file mentions |
 | [todo](#todo) | readability | `TODO` |
 | [unnamed-lock](#unnamed-lock) | bug | a lock that is not a variable |
 | [suppressed-warning](#suppressed-warning) | redflag | `#pragma` that disables a compiler warning |
@@ -476,6 +477,18 @@ unsigned too, so a result below zero wraps around to a huge number: `v.size() - 
 
 The rule is a text search that does not know the types of variables, so it also reports conditions that are fine, such as
 `i % 2 == 0` or arithmetic on operands of the same signed type.
+
+### source-not-in-cmake
+
+**A source file that no CMake file mentions.** Reported for a `.cpp` or `.cc` file whose name is not in any
+`CMakeLists.txt` or `*.cmake` file, when the directory that is checked has a `CMakeLists.txt`. Not for sources in or
+below the directory of a CMake file that does not list them by name: with `file(GLOB ...)`, `aux_source_directory()` or a
+variable in the name (`${name}.cpp`).
+
+The file is probably not compiled, so it is dead code: it is not kept up to date, but it is still found, read and changed.
+**Solve:** delete it (version control keeps the history), or add it to the target that it belongs to. Exclude sources that
+are built in another way in `.opencanaryignore`. Only the name is compared, so a dead `main.cpp` is not found when a CMake
+file mentions another `main.cpp`.
 
 ### todo
 
