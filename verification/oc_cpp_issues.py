@@ -307,6 +307,11 @@ LINE_RULES = [
     ("triple-pointer", "readability", r"\w\s*\*\s*\*\s*\*(?=\s*[\w)>,])", "a pointer to a pointer to a pointer is hard to understand"),
     ("empty-special-member", "modernize", r"\b(\w+)::~?\1\s*\(\s*\)\s*\{\s*\}", "an empty constructor or destructor, remove it or use = default"),
     ("address-null-check", "ub", r"(?<![&\w)\]])&\s*\w+\s*[!=]=\s*nullptr|\bnullptr\s*[!=]=\s*&\s*\w", "prevent UB: the address of a reference or object is never nullptr, the compiler may remove the check"),
+    # == is always false and != always true: the literal on the right, or on the left
+    ("nan-compare", "bug",
+     (r"[=!<>]=\s*[-+]?\s*((std::)?nan[fl]?\s*\(|NAN\b|(std::)?numeric_limits\s*<[^<>]*>\s*::\s*(quiet|signaling)_NaN\b)"
+      r"|(\bnan[fl]?\s*\([^()]*\)|\bNAN|_NaN\s*\(\s*\))\s*[=!<>]="),
+     "a comparison with NaN does not depend on the value, use std::isnan"),
     ("endless-for", "readability", r"\bfor\s*\(\s*;\s*;\s*\)", "use while (true) for an endless loop, it is clearer"),
     ("foreach-macro", "modernize", r"\b(foreach|Q_FOREACH|BOOST_FOREACH)\s*\(", "use a range-based for loop instead of a foreach macro"),
     ("dangling-range-for", "bug", r"\bfor\s*\(.*:\s*[\w:.>-]*\w\([^()]*\)\s*(\.|->)\s*\w+\([^()]*\)\s*\)", "a range-based for over a member of a temporary can dangle (before C++23)"),

@@ -181,6 +181,7 @@
 80  =foreach-macro  # foreach, Q_FOREACH, BOOST_FOREACH
 90  =endless-for  # for (;;)
 90  =redundant-semicolon  # ;;
+10  =nan-compare  # x == std::nanf("")
 95  =todo  # TODO
 10  =unnamed-lock  # std::lock_guard<std::mutex>{m};
 50  =suppressed-warning  # #pragma warning(disable: ...)

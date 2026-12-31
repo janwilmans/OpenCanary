@@ -60,6 +60,7 @@ with `.opencanaryignore`, or drop a rule with `rules/interest.txt`. The default 
 | [foreach-macro](#foreach-macro) | modernize | `foreach`, `Q_FOREACH`, `BOOST_FOREACH` |
 | [endless-for](#endless-for) | readability | `for (;;)` |
 | [redundant-semicolon](#redundant-semicolon) | readability | `;;` |
+| [nan-compare](#nan-compare) | bug | `x == std::nanf("")` |
 | [todo](#todo) | readability | `TODO` |
 | [unnamed-lock](#unnamed-lock) | bug | a lock that is not a variable |
 | [suppressed-warning](#suppressed-warning) | redflag | `#pragma` that disables a compiler warning |
@@ -428,6 +429,14 @@ to avoid a detach.
 **Redundant semicolon.** Reported for `;;` outside a `for`.
 
 The empty statement does nothing, but it can hide an editing mistake. **Solve:** remove the extra `;`.
+
+### nan-compare
+
+**A comparison with NaN.** Reported for `==`, `!=`, `<=` or `>=` with `NAN`, `std::nan("")` (also `nanf` and `nanl`) or
+`std::numeric_limits<T>::quiet_NaN()`, such as `if (x == std::nanf(""))`.
+
+NaN is not equal to anything, not even to itself: `x == NAN` is always false and `x != NAN` is always true, also when
+`x` is NaN. **Solve:** use `std::isnan(x)` from `<cmath>`.
 
 ### todo
 

@@ -870,6 +870,12 @@ class TestCppIssues(unittest.TestCase):
                           "if ((fp = fopen(name, \"r\")) == nullptr)", "while ((c = getchar()) != EOF)", "if (a == b)",
                           "while (x <= y)", "if (a != b)"])
 
+    def test_nan_compare(self):
+        self.assert_rule("nan-compare", ['if (x == std::nanf(""))', "x != NAN", "x == -NAN", "NAN == x", 'std::nan("") == x',
+                                         "x == std::numeric_limits<float>::quiet_NaN()", "std::numeric_limits<double>::quiet_NaN() != x"],
+                         ["x = NAN;", 'float x = std::nanf("");', "std::isnan(x)", "x == NANOS", "x == nanoseconds(3)",
+                          "auto x = std::numeric_limits<float>::quiet_NaN();", "out << NAN;", "// x == NAN"])
+
     def test_extern_volatile_is_reported_once(self):
         self.assertEqual(self.line_rules("extern volatile int g;"), ["extern-volatile"])
         self.assertEqual(self.line_rules("extern int g;"), ["extern"])
