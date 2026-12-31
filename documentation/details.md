@@ -326,6 +326,7 @@ The descriptions below are shortened; the reported text starts with `Anti-patter
 | `redundant-semicolon` | matches `;` followed by another `;` (not on a line with `for (`) | readability | see [rules.md](rules.md#redundant-semicolon) |
 | `nan-compare` | compares (`==`, `!=`, `<=`, `>=`) with `NAN`, `nan(...)`, `nanf(...)`, `nanl(...)` or `numeric_limits<T>::quiet_NaN()` (or `signaling_NaN()`), on either side | bug | see [rules.md](rules.md#nan-compare) |
 | `address-of-first-element` | matches `&<name>[0]`, also with a member (`&a.b[0]`); not a binary `a & v[0]`, `&v[0].x` or `&v[0][1]` | ub | see [rules.md](rules.md#address-of-first-element) |
+| `explicit-operator-call` | matches `.operator` or `->operator`; not `Base::operator=(...)` or `f.template operator()<T>()` | readability | see [rules.md](rules.md#explicit-operator-call) |
 | `todo` | has the word `todo` in a comment (ignoring case) | readability | see [rules.md](rules.md#todo) |
 | `unnamed-lock` | starts with `lock_guard`, `unique_lock`, `scoped_lock`, `shared_lock`, `QMutexLocker`, `QReadLocker` or `QWriteLocker` (optionally `std::` and template arguments) followed by `(...)` or `{...}` and `;`, so without a variable name | bug | see [rules.md](rules.md#unnamed-lock) |
 | `suppressed-warning` | matches `#pragma warning(disable`, `#pragma warning(suppress`, `#pragma warning(push, 0` or `#pragma GCC diagnostic ignored` (or `clang`) | redflag | see [rules.md](rules.md#suppressed-warning) |

@@ -882,6 +882,11 @@ class TestCppIssues(unittest.TestCase):
                          ["x = a & v[0];", "&v[0][1];", "f(&v[0].x);", "f(&v[1]);", "auto& x = v[0];", "if (a && v[0])",
                           "f(&v[i]);", "const auto &x = v[0];", "f(v.data());"])
 
+    def test_explicit_operator_call(self):
+        self.assert_rule("explicit-operator-call", ["p->operator->();", "this->operator=(other);", "a.operator==(b)", "x.operator bool()"],
+                         ["Base::operator=(other);", "bool operator==(const T&) const;", "f.template operator()<int>();",
+                          "&T::operator()", "p->operatorName();"])
+
     def test_extern_volatile_is_reported_once(self):
         self.assertEqual(self.line_rules("extern volatile int g;"), ["extern-volatile"])
         self.assertEqual(self.line_rules("extern int g;"), ["extern"])

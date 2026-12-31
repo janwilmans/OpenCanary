@@ -62,6 +62,7 @@ with `.opencanaryignore`, or drop a rule with `rules/interest.txt`. The default 
 | [redundant-semicolon](#redundant-semicolon) | readability | `;;` |
 | [nan-compare](#nan-compare) | bug | `x == std::nanf("")` |
 | [address-of-first-element](#address-of-first-element) | ub | `&v[0]` |
+| [explicit-operator-call](#explicit-operator-call) | readability | `p->operator->()` |
 | [todo](#todo) | readability | `TODO` |
 | [unnamed-lock](#unnamed-lock) | bug | a lock that is not a variable |
 | [suppressed-warning](#suppressed-warning) | redflag | `#pragma` that disables a compiler warning |
@@ -447,6 +448,16 @@ NaN is not equal to anything, not even to itself: `x == NAN` is always false and
 passed along is 0; a standard library with checks enabled ends the program. **Solve:** use `v.data()`, which is valid
 for an empty container. The rule is a text search, it cannot see whether `v` is a C array: there `&v[0]` is fine, and
 `v` or `std::data(v)` (C++17) says the same.
+
+### explicit-operator-call
+
+**An operator that is called as a function.** Reported for `p->operator->()`, `a.operator==(b)` or
+`this->operator=(other)`. Not for `Base::operator=(other)` in a derived class, or `f.template operator()<T>()`, which
+cannot be written in another way.
+
+The function notation hides a well-known operation behind an unusual syntax. **Solve:** use the operator: `a == b`,
+`*this = other`, `static_cast<bool>(x)`. To get the pointer out of a smart pointer use `p.get()`, for an iterator or
+any other pointer-like type `std::to_address(p)` (C++20).
 
 ### todo
 

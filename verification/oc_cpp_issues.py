@@ -315,6 +315,8 @@ LINE_RULES = [
     # the & follows something that cannot be an operand, so it is not a binary and; not &v[0].x or &v[0][1]
     ("address-of-first-element", "ub", r"(^|[(,=?:{]|\breturn\b)\s*&\s*(\w+(\.|->|::))*\w+\s*\[\s*0\s*\](?!\s*(\[|\.|->|\())",
      "prevent UB: &v[0] is undefined behavior when v is empty, use v.data()"),
+    # not Base::operator=(other), the only way to call that one, or f.template operator()<T>()
+    ("explicit-operator-call", "readability", r"(\.|->)\s*operator\b", "an operator that is called as a function is hard to read, use the operator itself"),
     ("endless-for", "readability", r"\bfor\s*\(\s*;\s*;\s*\)", "use while (true) for an endless loop, it is clearer"),
     ("foreach-macro", "modernize", r"\b(foreach|Q_FOREACH|BOOST_FOREACH)\s*\(", "use a range-based for loop instead of a foreach macro"),
     ("dangling-range-for", "bug", r"\bfor\s*\(.*:\s*[\w:.>-]*\w\([^()]*\)\s*(\.|->)\s*\w+\([^()]*\)\s*\)", "a range-based for over a member of a temporary can dangle (before C++23)"),
