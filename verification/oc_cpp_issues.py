@@ -7,7 +7,7 @@
       as 'returns NULL' are not reported; COMMENT_LINE_RULES (todo) only look at the comments, and
       CODE_AND_COMMENT_LINE_RULES (non-english-word) at both
     - whole-file rules (check_whole_file): self-include, duplicate-include, undef-macro, short-macro-name, empty-catch,
-      also only in the code
+      implicit-conversion-in-condition, also only in the code
     - misspelled-word: the words of wrong_word_list, anywhere in the file (code, comments and literals)
     - project rules: TreatWarningAsError and WarningLevel 4 in every configuration of a *proj file
     - cmake rule: hardcoded-cxx-standard, a C++ standard set in a CMakeLists.txt or *.cmake file other than the top level
