@@ -887,6 +887,25 @@ class TestCppIssues(unittest.TestCase):
                          ["Base::operator=(other);", "bool operator==(const T&) const;", "f.template operator()<int>();",
                           "&T::operator()", "p->operatorName();"])
 
+    def test_implicit_conversion_in_condition(self):
+        self.assert_rule("implicit-conversion-in-condition",
+                         ["if (v.size() - 10 > 0)", "if (v.size() - n >= 4)", "if (i < v.size() - 1)", "if (sizeof(x) * n > max)",
+                          "if (v.size() > -1)", "if (-1 < v.size())", "if (sizeof(T) == -1)", "if (a - b > 0)", "if (a -1 > 0)",
+                          "if (i % 2 == 0)", "if (a[i]/b == 2)", "} else if (f(a + 1))", "if ((int)v.size() - 1 > n)",
+                          "if (auto n = f(); n - 1 > k)", "if constexpr (sizeof(T) * 8 > 32)"],
+                         ["if (v.size() > 10)", "if (v.size() > n)", "if (x == -1)", "if (f(-1))", "if ((int)-1 == x)",
+                          "if (p == (Desc *)-1)", "if (x > 1e-5)", "if (p->x)", "if (*p)", "if (a && *p)", "if (a && &b)",
+                          "if (Foo * p = find(k))", "if (const Foo& r = f(); r)", "if (static_cast<Foo*>(p))",
+                          "if (dynamic_cast<const Foo *>(p) != nullptr)", "if (++i < n)", "if (i++ < n)", "if (--i)",
+                          "if (ok) x = a - b;", "if (auto n = a - 1; n > k)", "#if (A + B > 3)", 'if (s == "a - b")',
+                          "// if (a - b > 0)", "if (a - b", "for (i = 0; i < n - 1; ++i)"])
+
+    def test_implicit_conversion_in_condition_over_lines(self):
+        import oc_cpp_issues
+        text = "x = a - b;\nif (ok &&\n    (int)\n    a - b > 0 && c - d > 0)\n{\n    y = a - b;\n}\n"
+        issues = oc_cpp_issues.find_issues("a.cpp", text.splitlines(keepends=True), oc_cpp_issues.check_source_line)
+        self.assertEqual([(issue[1], issue[2]) for issue in issues], [("4", "implicit-conversion-in-condition")])  # once per if
+
     def test_extern_volatile_is_reported_once(self):
         self.assertEqual(self.line_rules("extern volatile int g;"), ["extern-volatile"])
         self.assertEqual(self.line_rules("extern int g;"), ["extern"])

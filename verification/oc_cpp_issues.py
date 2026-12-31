@@ -379,6 +379,7 @@ def check_whole_file(filename, code, code_and_comments, report):
     check_includes(filename, code, report)
     check_macros(filename, code, report)
     check_empty_catch(filename, code, code_and_comments, report)
+    check_conditions(filename, code, report)
 
 
 def check_empty_catch(filename, code, code_and_comments, report):
@@ -392,6 +393,57 @@ def check_empty_catch(filename, code, code_and_comments, report):
         if code_text.startswith("catch", match.start()):
             line_number = text.count("\n", 0, match.start()) + 1
             report(filename, str(line_number), "empty-catch", "redflag", "an empty catch block swallows the exception")
+
+
+# if ( and if constexpr (; a preprocessor line matches as a whole, starting with #, and is skipped
+IF_CONDITION = re.compile(r"^[ \t]*#.*|\bif\s*(?:constexpr\s*)?\(", re.MULTILINE)
+ARITHMETIC_TYPE = r"(?:(?:const|unsigned|signed|long|short|int|char|float|double|bool|(?:std::)?u?int\d+_t|(?:std::)?s?size_t)\s*)+"
+# a cast to an arithmetic or pointer type, (int)-1 is not a subtraction
+CONDITION_CAST = re.compile(r"(?<![\w>])\(\s*(?:" + ARITHMETIC_TYPE + r"|(?:const\s+)?[\w:]+\s*\*[\s*]*)\)")
+EXPONENT = re.compile(r"\b\d[\d.]*[eE][-+](?=\d)")
+# if (Foo * p = find(k)): a declaration, not a multiplication
+CONDITION_DECLARATION = re.compile(r"\s*(?:const\s+)?[\w:]+(?:<[^;=]*>)?\s*[*&]+\s*(?:const\s+)?\w+\s*(?:=(?!=)|\{)")
+# a binary + - * / %: an operand on both sides, not ++ -- -> or an assignment such as +=
+ARITHMETIC = re.compile(r"[\w)\]]\s*(?:\+(?![+=])|-(?![-=>])|[*/%](?!=))\s*[\w(.:~*&+-]")
+UNSIGNED_OPERAND = r"(?:(?:\.|->)(?:size|length)\s*\(\s*\)|\bsizeof\s*\([^()]*\)|\b\d+[uU][lL]*)"
+UNSIGNED_COMPARED_WITH_NEGATIVE = re.compile(
+    UNSIGNED_OPERAND + r"\s*(?:[=!<>]=|[<>])\s*-\s*\d"
+    r"|(?<![\w)\]])-\s*\d+\s*(?:[=!<>]=|[<>])\s*(?:\w+(?:\.|->|::))*(?:\w+(?=\.|->))?" + UNSIGNED_OPERAND)
+
+
+def find_condition(text, start):
+    """(start, end) of the condition whose '(' is just before start, without an init-statement (if (init; condition));
+    None when the ')' is missing"""
+    depth = 1
+    for index in range(start, len(text)):
+        char = text[index]
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return start, index
+        elif char == ";" and depth == 1:
+            start = index + 1
+    return None
+
+
+def check_conditions(filename, code, report):
+    """implicit-conversion-in-condition: arithmetic in the condition of an if, also when the condition spans lines, or an
+    unsigned operand compared with a negative number; the types of variables are not known, so all arithmetic is reported"""
+    text = "".join(code)
+    for match in IF_CONDITION.finditer(text):
+        found = None if match[0].lstrip().startswith("#") else find_condition(text, match.end())
+        if not found or CONDITION_DECLARATION.match(text[found[0]:found[1]]):
+            continue
+        # blank with the same length and line endings, the position gives the line number
+        condition = CONDITION_CAST.sub(lambda cast: re.sub(r"[^\r\n]", " ", cast[0]), text[found[0]:found[1]])
+        condition = EXPONENT.sub(lambda number: "0" * len(number[0]), condition)
+        operation = ARITHMETIC.search(condition) or UNSIGNED_COMPARED_WITH_NEGATIVE.search(condition)
+        if operation:
+            line_number = text.count("\n", 0, found[0] + operation.start()) + 1
+            report(filename, str(line_number), "implicit-conversion-in-condition", "bug",
+                   "an operation in the condition can cause an implicit conversion: v.size() - 10 > 0 is true when the size is below 10")
 
 
 def check_macros(filename, lines, report):

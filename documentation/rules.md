@@ -63,6 +63,7 @@ with `.opencanaryignore`, or drop a rule with `rules/interest.txt`. The default 
 | [nan-compare](#nan-compare) | bug | `x == std::nanf("")` |
 | [address-of-first-element](#address-of-first-element) | ub | `&v[0]` |
 | [explicit-operator-call](#explicit-operator-call) | readability | `p->operator->()` |
+| [implicit-conversion-in-condition](#implicit-conversion-in-condition) | bug | `if (v.size() - 10 > 0)` |
 | [todo](#todo) | readability | `TODO` |
 | [unnamed-lock](#unnamed-lock) | bug | a lock that is not a variable |
 | [suppressed-warning](#suppressed-warning) | redflag | `#pragma` that disables a compiler warning |
@@ -458,6 +459,23 @@ cannot be written in another way.
 The function notation hides a well-known operation behind an unusual syntax. **Solve:** use the operator: `a == b`,
 `*this = other`, `static_cast<bool>(x)`. To get the pointer out of a smart pointer use `p.get()`, for an iterator or
 any other pointer-like type `std::to_address(p)` (C++20).
+
+### implicit-conversion-in-condition
+
+**An operation in an `if` condition that can cause an implicit conversion.** Reported for arithmetic (`+`, `-`, `*`, `/`
+and `%`) in the condition of an `if`, such as `if (v.size() - 10 > 0)`, and for an operand that is visibly unsigned
+(`.size()`, `.length()`, `sizeof`, `10u`) compared with a negative number, such as `if (v.size() > -1)`. Once per `if`;
+an init-statement and the conditions of `while` and `for` are not checked.
+
+When the operands have different types, one is silently converted. With an unsigned operand the other one becomes
+unsigned too, so a result below zero wraps around to a huge number: `v.size() - 10 > 0` is true when the size is below
+10, `i < v.size() - 1` is true for an empty `v`, and `v.size() > -1` is never true. **Solve:**
+- move the arithmetic to the other side: `v.size() > 10`, `i + 1 < v.size()`;
+- use a signed size, `std::ssize(v)`, or compare with `std::cmp_less` (both C++20);
+- or compute the value before the `if`, in a variable with an explicit type.
+
+The rule is a text search that does not know the types of variables, so it also reports conditions that are fine, such as
+`i % 2 == 0` or arithmetic on operands of the same signed type.
 
 ### todo
 
