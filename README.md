@@ -46,6 +46,7 @@ Team specific behavior lives in plain text rule files, first matching line wins 
 - gcc / clang compiler warnings
 - gcc / clang commandline warnings
 - msvc warnings
+- safecc / safec++ (Safe C++) findings
 - cppcheck issues
 - inconsistent compile flags in compile_commands.json (ODR violations)
 - sanitizer (ubsan, tsan, asan, etc) issues

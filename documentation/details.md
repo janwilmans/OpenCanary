@@ -6,7 +6,8 @@ first setup, read [getting_started.md](getting_started.md) first.
 - [The issue format](#the-issue-format)
 - [Rule files](#rule-files)
 - [opencanary.py, the entry point](#opencanarypy)
-- Gather: [parse_gcc.py](#parse_gccpy), [parse_msvc.py](#parse_msvcpy), [oc_cpp_issues.py](#oc_cpp_issuespy), [cppcheck.py](#cppcheckpy), [compile_flags.py](#compile_flagspy)
+- Gather: [parse_gcc.py](#parse_gccpy), [parse_msvc.py](#parse_msvcpy), [parse_safecc.py](#parse_safeccpy),
+  [oc_cpp_issues.py](#oc_cpp_issuespy), [cppcheck.py](#cppcheckpy), [compile_flags.py](#compile_flagspy)
 - Transform: [tr_interest.py](#tr_interestpy), [tr_customize.py](#tr_customizepy), [apply_links.py](#apply_linkspy),
   [apply_team_priorities.py](#apply_team_prioritiespy), [deduplicate.py](#deduplicatepy),
   [apply_low_hanging_fruit.py](#apply_low_hanging_fruitpy),
@@ -122,6 +123,7 @@ opencanary.py -h | --help                show the usage
 | `customize` | `tr_customize.py` | | `regression` | `tr_regression.py` |
 | `prioritize` | `apply_team_priorities.py` | | `metrics` | `create_metrics.py` |
 | `compile-flags` | `compile_flags.py` | | `deduplicate` | `deduplicate.py` |
+| `parse-safecc` | `parse_safecc.py` | | | |
 
 `opencanary.py <command>` passes the remaining arguments to the script and returns its exit code. When a command that
 reads stdin is started from a terminal without redirected input it does not wait, it prints how to redirect and exits
@@ -135,8 +137,8 @@ All relative paths are relative to the directory of the configuration file.
 
 | Table | Key | Default | Meaning |
 |-------|-----|---------|---------|
-| `[[input]]` (one or more) | `format` | required | `gcc`, `msvc`, `cpp-issues`, `cppcheck`, `compile-flags` or `issues`; anything else stops the run |
-| | `path` | required | the log file (`gcc`, `msvc`), the directory to scan (`cpp-issues`, `cppcheck`) or `compile_commands.json` or its build directory (`compile-flags`, `cppcheck`), or the issues file of an earlier run (`issues`) |
+| `[[input]]` (one or more) | `format` | required | `gcc`, `msvc`, `safecc`, `cpp-issues`, `cppcheck`, `compile-flags` or `issues`; anything else stops the run |
+| | `path` | required | the log file (`gcc`, `msvc`, `safecc`), the directory to scan (`cpp-issues`, `cppcheck`) or `compile_commands.json` or its build directory (`compile-flags`, `cppcheck`), or the issues file of an earlier run (`issues`) |
 | | `source` | the format | value for the source field (passed to the parser) |
 | | `macros` | none | `compile-flags` only: macros (globs) to compare as well, `--macro` of `compile_flags.py` |
 | | `ignore_settings` | none | `compile-flags` only: settings not to compare, `--ignore-setting` |
@@ -163,7 +165,7 @@ needs Python 3.11+ or the `tomli` package.
 ### What `run` does
 
 1. For every `[[input]]`, in order, collect the issues:
-   `parse_gcc.py <source> < path`, `parse_msvc.py <source> < path`, `oc_cpp_issues.py <path>`, `cppcheck.py <path> [--option=...]` or `compile_flags.py <path>`.
+   `parse_gcc.py <source> < path`, `parse_msvc.py <source> < path`, `parse_safecc.py <source> < path`, `oc_cpp_issues.py <path>`, `cppcheck.py <path> [--option=...]` or `compile_flags.py <path>`.
    The results are concatenated. An `issues` input is read as it is and kept apart until step 4.
 2. `tr_interest.py [--rules <interest>] [--msvc]`
 3. `tr_customize.py [--rules <customize>] [--display-depth=N] [--reference-depth=N] [--msvc]`
@@ -256,6 +258,48 @@ Reads an MSVC (cl.exe, MASM, link) build log and writes one issue per warning.
 in:   C:\project\lib\toolkit\slot.h(75): warning C4251: 'Slot::m_name': class 'std::string' needs to have dll-interface
 out:  99|||C:\project\lib\toolkit\slot.h:75|msvc|C4251|warning|&#x27;Slot::m_name&#x27;: class &#x27;std::string&#x27; needs to have dll-interface|[5]{https://duckduckgo.com/?q=!ducky+msvc+C4251}
 ```
+
+### parse_safecc.py
+
+```
+parse_safecc.py <sourcename> < build.log
+```
+
+| Argument | Description |
+|----------|-------------|
+| `<sourcename>` | Required. Written to the source field, for example `safecc`. Further arguments are ignored. |
+
+Reads the build log of safecc / safec++, the Safe C++ checker, and writes one issue per finding. safecc reports in the
+clang format, but its findings are errors with a rule code such as `[SCX0036]`, which `parse_gcc.py` does not read.
+
+- **Safe C++ findings** (`file:line:column: error: <message> [SCXnnnn]`): **rule** the `SCXnnnn` code, **category**
+  `safety`. The notes that directly follow the finding at the same location are its advice, they are added to the
+  **description**, separated by `; `. Source lines and carets between them do not matter; a note at another location
+  (such as `expanded from macro`) ends the advice.
+- A finding **without a location** (`error: <message> [SCXnnnn]`) takes the location of the first note that follows
+  it (`note: param returned here`). Without such a note it takes the location of the finding before it in the same
+  compilation unit, which is where safecc reports the related finding; at the start of a compilation unit (after
+  `N errors generated` or a `[n/m]` or `[ n%]` progress line) there is none, and the finding is reported on stderr as
+  `no location found for: <message>` and left out.
+- **Other errors with a location** are compile errors: safecc could not check (all of) the file. **rule** the warning
+  that `-Werror` turned into an error (`[-Werror,-Wnullability-extension]` gives `nullability-extension`), or
+  `compile-error`; **category** `error`. Errors without a location and without a rule code, such as
+  `fatal error: too many errors emitted`, are left out.
+- **Warnings** are parsed by `parse_gcc.py`, with the same fields.
+- **priority** `99`, **team** and **component** empty, description HTML-escaped.
+- **links**: `[3]{[[permalink-prefix]]/<file>#L<line>}` and, unless the rule is `compile-error`,
+  `[5]{https://duckduckgo.com/?q=!ducky+<source>+<rule>}`.
+
+```
+in:   src/compare.cc:21:47: error: an iterator range that is not X.begin(), X.end() is not allowed; nothing checks that the two iterators are a range of one container [SCX0132]
+         21 |     return std::equal(a.begin(), a.end(), b.begin(), b.end());
+            |                                               ^
+      src/compare.cc:21:47: note: pass the whole container
+out:  99|||src/compare.cc:21:47|safecc|SCX0132|safety|an iterator range that is not X.begin(), X.end() is not allowed; nothing checks that the two iterators are a range of one container; pass the whole container|[3]{[[permalink-prefix]]/src/compare.cc#L21}[5]{https://duckduckgo.com/?q=!ducky+safecc+SCX0132}
+```
+
+A header is checked again in every compilation unit that includes it, so the log repeats its findings;
+`deduplicate.py` keeps one of each.
 
 ### oc_cpp_issues.py
 

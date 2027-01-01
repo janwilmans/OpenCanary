@@ -63,6 +63,7 @@ Supported inputs:
 |--------|-------------|-------|
 | `gcc` | gcc and clang (including clang-tidy style `[check-name]` warnings) | lines with `: warning:` |
 | `msvc` | cl.exe, MASM, `Command line warning Dxxxx` | lines with `: warning ` |
+| `safecc` | safecc / safec++, the Safe C++ checker, see [details.md](details.md#parse_safeccpy) | errors with an `[SCXnnnn]` rule, compile errors and warnings |
 | `cpp-issues` | OpenCanary's own text search for common C++ problems | scans a source directory instead of a log |
 | `cppcheck` | [cppcheck](https://cppcheck.sourceforge.io/), see [details.md](details.md#cppcheckpy) | runs cppcheck on a source directory |
 
@@ -78,7 +79,7 @@ table per log:
 
 ```toml
 [[input]]
-format = "gcc"          # gcc | msvc | cpp-issues | cppcheck
+format = "gcc"          # gcc | msvc | safecc | cpp-issues | cppcheck
 source = "gcc"          # free text, shown in the 'source' column
 path = "build/gcc.log"  # relative to this file
 ```
