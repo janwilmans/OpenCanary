@@ -1,0 +1,45 @@
+[1/3] Building CXX object lib/CMakeFiles/lib.dir/src/scramble.cc.o
+src/scramble.cc:12:9: error: Safe C++ cannot prove 'out[n]' in bounds: the size of 'out' is not known here [SCX0228]
+   12 |         out[n] = char(in[n] + 1);
+      |         ^
+src/scramble.cc:12:9: note: Safe C++ follows the size of a local container or parameter
+src/scramble.cc:12:15: error: writing a std::string through [] is not allowed; s[s.size()] is its terminator, and overwriting it lets later reads run past the end [SCX0088]
+   12 |         out[n] = char(in[n] + 1);
+      |               ^
+src/scramble.cc:12:15: note: write with at(), which checks
+2 errors generated.
+[2/3] Building CXX object lib/CMakeFiles/lib.dir/src/compare.cc.o
+src/compare.cc:21:47: error: an iterator range that is not X.begin(), X.end() is not allowed; nothing checks that the two iterators are a range of one container [SCX0132]
+   21 |     return std::equal(a.begin(), a.end(), b.begin(), b.end());
+      |                                               ^
+src/compare.cc:21:47: note: pass the whole container
+src/compare.cc:21:47: note: or std::span(v).subspan(i, n), to a std::ranges algorithm
+In file included from src/compare.cc:3:
+include/table.h:30:18: error: 'letters' indexes a C array or raw pointer; nothing checks that the index is in bounds [SCX0036]
+include/table.h:30:18: note: use std::array, std::vector or std::span, whose operator[] is checked
+error: this kind of expression is not checked by Safe C++ ('ArrayInitIndexExpr'); use std::array [SCX0220]
+error: parameter in intra-TU function should be marked [[clang::lifetimebound]] [SCX0215]
+include/widget.h:14:5: note: param returned here
+   14 |     Q_OBJECT
+      |     ^~~~~~~~
+/opt/qt5/include/QtCore/qobjectdefs.h:198:5: note: expanded from macro 'Q_OBJECT'
+  198 |     QT_TR_FUNCTIONS \
+      |     ^~~~~~~~~~~~~~~
+fatal error: too many errors emitted, stopping now [-ferror-limit=]
+20 errors generated.
+[3/3] Building CXX object lib/CMakeFiles/lib.dir/src/main.cc.o
+error: this kind of expression is not checked by Safe C++ ('ArrayInitLoopExpr'); use std::array [SCX0220]
+src/main.cc:7:5: error: no member named 'exit' in namespace 'std'; did you mean simply 'exit'?
+    7 |     std::exit(1);
+      |     ^~~~~~~~~
+      |     exit
+src/main.cc:3:6: note: 'exit' declared here
+    3 | void exit(int code)
+      |      ^
+/opt/safe-c/include/safec.h:233:18: error: type nullability specifier '_Nonnull' is a Clang extension [-Werror,-Wnullability-extension]
+  233 |            int (*_Nonnull __cmp)(const void *_Nonnull, const void *_Nonnull));
+      |                  ^
+src/main.cc:10:14: warning: unused parameter 'argc' [-Wunused-parameter]
+   10 | int main(int argc, char** argv)
+      |              ^
+3 errors generated.

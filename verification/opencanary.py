@@ -5,8 +5,8 @@
     opencanary.py run [-c opencanary.toml]  parse, filter, prioritize and report according to the configuration
     opencanary.py <command> [args...]       run one stage, input/output is stdin/stdout like the scripts themselves
 
-    commands: parse-gcc, parse-msvc, cpp-issues, cppcheck, compile-flags, interest, customize, links, prioritize,
-              deduplicate, low-hanging, sort, report, summary, metrics, environment, regression
+    commands: parse-gcc, parse-msvc, parse-safecc, cpp-issues, cppcheck, compile-flags, interest, customize, links,
+              prioritize, deduplicate, low-hanging, sort, report, summary, metrics, environment, regression
 """
 
 import argparse
@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COMMANDS = {
     "parse-gcc": "parse_gcc.py",
     "parse-msvc": "parse_msvc.py",
+    "parse-safecc": "parse_safecc.py",
     "cpp-issues": "oc_cpp_issues.py",
     "cppcheck": "cppcheck.py",
     "compile-flags": "compile_flags.py",
@@ -45,6 +46,8 @@ STARTER_CONFIG = '''# OpenCanary configuration, all relative paths are relative 
 
 # one [[input]] table for every log or location to analyse
 #   format  gcc | msvc          the log file is parsed (gcc also handles clang output)
+#           safecc              the log file of a safecc / safec++ build is parsed: its Safe C++ findings (errors with
+#                               an SCX rule), the compile errors that keep a file from being checked, and warnings
 #           cpp-issues          the directory is scanned for common C++ problems
 #           cppcheck            cppcheck analyses the directory, or compile_commands.json (or its build directory)
 #                               with its flags (needs cppcheck, or set CPPCHECK to its path)
@@ -182,7 +185,7 @@ def run_pipeline(config, base):
     for item in inputs:
         fmt, location = item.get("format"), path(item["path"])
         source = item.get("source", fmt)
-        if fmt in ("gcc", "msvc"):
+        if fmt in ("gcc", "msvc", "safecc"):
             with open(location, "rb") as f:
                 data += run_stage(script("parse-" + fmt) + [source], f.read())
         elif fmt == "cpp-issues":
@@ -194,7 +197,7 @@ def run_pipeline(config, base):
         elif fmt == "issues":
             processed += read_issues(location)
         else:
-            raise SystemExit(f"opencanary: unknown input format {fmt!r}, expected gcc, msvc, cpp-issues, cppcheck, compile-flags or issues")
+            raise SystemExit(f"opencanary: unknown input format {fmt!r}, expected gcc, msvc, safecc, cpp-issues, cppcheck, compile-flags or issues")
 
     def rules_option(key):
         return ["--rules", path(rules[key])] if key in rules else []

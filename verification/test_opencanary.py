@@ -107,6 +107,58 @@ class TestParseGcc(unittest.TestCase):
         self.assertNotIn("[[permalink-prefix]]", str(rows))
 
 
+class TestParseSafecc(unittest.TestCase):
+
+    def rows(self):
+        result = run_script("parse_safecc.py", ["safecc"], read_testdata("safecc_findings.txt"))
+        return [line.split("|") for line in lines(result)]
+
+    def test_findings_compile_errors_and_warnings(self):
+        self.assertEqual([(row[3], row[5], row[6]) for row in self.rows()], [
+            ("src/scramble.cc:12:9", "SCX0228", "safety"),
+            ("src/scramble.cc:12:15", "SCX0088", "safety"),
+            ("src/compare.cc:21:47", "SCX0132", "safety"),
+            ("include/table.h:30:18", "SCX0036", "safety"),
+            # no location: the error before it in the same compilation unit
+            ("include/table.h:30:18", "SCX0220", "safety"),
+            # no location: the note that follows it
+            ("include/widget.h:14:5", "SCX0215", "safety"),
+            # 'too many errors emitted' is left out, and so is the SCX0220 at the start of a compilation unit
+            ("src/main.cc:7:5", "compile-error", "error"),
+            ("/opt/safe-c/include/safec.h:233:18", "nullability-extension", "error"),
+            ("src/main.cc:10:14", "unused-parameter", "warning"),
+        ])
+
+    def test_notes_at_the_location_are_the_advice(self):
+        descriptions = {row[5]: row[7] for row in self.rows()}
+        self.assertEqual(descriptions["SCX0132"], "an iterator range that is not X.begin(), X.end() is not allowed; nothing checks that "
+                         "the two iterators are a range of one container; pass the whole container; or std::span(v).subspan(i, n), to a "
+                         "std::ranges algorithm")
+        # a note elsewhere is not advice
+        self.assertEqual(descriptions["SCX0215"], "parameter in intra-TU function should be marked [[clang::lifetimebound]]")
+        self.assertEqual(descriptions["compile-error"], "no member named &#x27;exit&#x27; in namespace &#x27;std&#x27;; did you mean "
+                         "simply &#x27;exit&#x27;?")
+
+    def test_links(self):
+        links = {row[5]: row[8] for row in self.rows()}
+        self.assertEqual(links["SCX0036"], "[3]{[[permalink-prefix]]/include/table.h#L30}[5]{https://duckduckgo.com/?q=!ducky+safecc+SCX0036}")
+        self.assertEqual(links["compile-error"], "[3]{[[permalink-prefix]]/src/main.cc#L7}")
+
+    @unittest.skipUnless(sys.version_info >= (3, 11), "opencanary.py run needs tomllib (python 3.11+)")
+    def test_run_from_config(self):
+        import shutil
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copy(os.path.join(TESTDATA, "safecc_findings.txt"), os.path.join(d, "safecc.log"))
+            with open(os.path.join(d, "oc.toml"), "w", encoding="utf-8") as f:
+                f.write('[[input]]\nformat = "safecc"\npath = "safecc.log"\n')
+            run_script("opencanary.py", ["run", "-c", os.path.join(d, "oc.toml")])
+            with open(os.path.join(d, "issues.txt"), encoding="utf-8") as f:
+                rows = [line.split("|") for line in lines(f.read())]
+            self.assertIn("SCX0228", [row[5] for row in rows])
+            self.assertEqual({row[4] for row in rows}, {"safecc"})
+
+
 class TestReport(unittest.TestCase):
 
     @staticmethod
